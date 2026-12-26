@@ -7,6 +7,10 @@
 
 #define LORA_RX_BYTES 8
 
+/* Sign applied to Q. ExpressLRS inverts IQ when the last UID byte is odd, so the receiver has to
+ * try both -1 and 1. */
+extern int lora_rx_q_sign;
+
 typedef struct {
     int32_t start;               /* input sample where the preamble begins, negative if before the record */
     uint8_t data[LORA_RX_BYTES]; /* dewhitened bytes. The caller checks the CRC. */

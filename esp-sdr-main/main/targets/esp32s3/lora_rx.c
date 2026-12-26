@@ -36,6 +36,8 @@ static const uint8_t codes[16] = {0x00, 0xd1, 0x72, 0xa3, 0xb4, 0x65, 0xc6, 0x17
                                   0xe8, 0x39, 0x9a, 0x4b, 0x5c, 0x8d, 0x2e, 0xff};
 static const uint8_t whitening[LORA_RX_BYTES] = {0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe1, 0xc2, 0x85};
 
+int lora_rx_q_sign = -1;
+
 typedef struct lora_rx {
     const int8_t *iq;
     uint32_t n;
@@ -159,7 +161,7 @@ static void load(rx_t *r, const int8_t *iq, uint32_t n, unsigned step) {
     r->n = n;
     for (uint32_t i = 0; i < n; i += step) {
         si += iq[2 * i];
-        sq -= iq[2 * i + 1];
+        sq += lora_rx_q_sign * iq[2 * i + 1];
     }
     const uint32_t count = n ? (n + step - 1) / step : 1;
     r->dc_i = (float)si / count;
@@ -167,7 +169,7 @@ static void load(rx_t *r, const int8_t *iq, uint32_t n, unsigned step) {
 }
 
 static inline cf_t sample(const rx_t *r, int32_t i) {
-    return (cf_t){r->iq[2 * i] - r->dc_i, -r->iq[2 * i + 1] - r->dc_q};
+    return (cf_t){r->iq[2 * i] - r->dc_i, lora_rx_q_sign * r->iq[2 * i + 1] - r->dc_q};
 }
 
 /* Median envelope over a span, from a histogram of quarter counts. The receiver gain can change
@@ -175,11 +177,11 @@ static inline cf_t sample(const rx_t *r, int32_t i) {
 static float envelope(const rx_t *r, uint32_t from, uint32_t to, unsigned step) {
     uint16_t hist[256] = {0};
     uint32_t total = 0, seen = 0;
-    const int di = (int)(4 * r->dc_i), dq = (int)(4 * r->dc_q);
+    const int di = (int)(4 * r->dc_i), dq = (int)(4 * r->dc_q) * lora_rx_q_sign;
     if (to > r->n) to = r->n;
     for (uint32_t i = from; i < to; i += step, total++) {
         /* Magnitude within 7%: the larger part plus 3/8 of the smaller. */
-        int re = abs(4 * r->iq[2 * i] - di), im = abs(4 * r->iq[2 * i + 1] + dq);
+        int re = abs(4 * r->iq[2 * i] - di), im = abs(4 * r->iq[2 * i + 1] - dq);
         int q = re > im ? re + (3 * im >> 3) : im + (3 * re >> 3);
         hist[q > 255 ? 255 : q]++;
     }
@@ -263,7 +265,7 @@ static int scan(const rx_t *r, uint32_t at, uint32_t limit, float *frac) {
     const int32_t di = (int32_t)(128 * r->dc_i), dq = (int32_t)(128 * r->dc_q);
     ci_t *x = r->scan_work;
     for (unsigned i = 0; i < r->scan_n; i++, in += 2) {
-        int32_t re = in[0] * 128 - di, im = -in[1] * 128 - dq;
+        int32_t re = in[0] * 128 - di, im = lora_rx_q_sign * in[1] * 128 - dq;
         ci_t c = r->scan_chirp[i];
         if ((uint32_t)(re * re + im * im) > limit) re = im = 0;
         x[i] = (ci_t){(int16_t)((re * c.re - im * c.im) >> 15), (int16_t)((re * c.im + im * c.re) >> 15)};

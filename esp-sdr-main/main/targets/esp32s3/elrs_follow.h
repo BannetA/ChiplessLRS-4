@@ -1,4 +1,4 @@
-/* ELRSHOP: follow an ExpressLRS 3.x transmitter through its hop sequence. Included by
+/* ELRSHOP: follow an ExpressLRS 4.x transmitter through its hop sequence. Included by
  * receiver.c. Waits on the sync channel for a sync packet, which gives the hop index and the
  * packet counter (nonce), then retunes and captures a short window for each expected packet.
  *
@@ -15,15 +15,16 @@
  * whenever the serial ports have been quiet for ten seconds (elrs_autostart). Then HOPLOCK and
  * H lines are sent unasked, any input goes to the command parser, and there is no HOPEND.
  *
- * The LED is on while packets arrive, and the channels drive the servo outputs (elrs_servo.h). A
- * watchdog resets the board, which ends the pulses, if the receiver hangs for two seconds.
+ * The LED is on while packets arrive, and the channels go out as CRSF (elrs_crsf.h). A
+ * watchdog resets the board if the receiver hangs for two seconds.
  *
  * slots counts expected packets while locked, and the four times are the longest seen. Any
  * input byte ends the run. */
 #include "elrs_link.h"
 #include "elrs_uid.h"
-#include "elrs_servo.h"
+#include "elrs_crsf.h"
 #include "driver/gpio.h"
+#include "soc/gpio_reg.h"
 #include "hal/wdt_hal.h"
 #include "soc/rtc.h"
 
@@ -35,19 +36,19 @@
 #define FOLLOW_DARK      25u /* packets missed in a row before the LED goes off */
 #define FOLLOW_HUNG_MS   2000u
 #define FOLLOW_AUTO_SF   6u  /* 250 Hz */
-/* User LED of the Seeed Studio XIAO ESP32S3, lit when low. */
+/* WS2812 RGB LED of the Waveshare ESP32-S3-Zero. */
 #define FOLLOW_LED_GPIO  21
 
 typedef struct {
     const uint8_t *uid;
-    unsigned sf, slot_us, hop, denominator;
+    unsigned sf, slot_us, hop, denominator; /* denominator: telemetry ratio 1:n, 1 if off */
     uint8_t sequence[ELRS_HOPS];
     uint8_t *wide, *narrow; /* 40 ms and one-packet buffers */
     void *scratch;
     char *queue;
     unsigned head, tail;
     bool automatic, led_ours, midline, hybrid;
-    uint16_t servo_us[ELRS_CHANNELS];
+    uint16_t channel_us[ELRS_CHANNELS];
     wdt_hal_context_t watchdog;
     int64_t t; /* start of the packet with this nonce */
     uint8_t nonce, index, channel;
@@ -64,8 +65,26 @@ static void follow_pump(follow_t *f) {
     if (n) f->midline = f->queue[at + n - 1] != '\n';
     f->tail += n;
 }
+/* One WS2812 pixel, bit-banged. Sends only on a change, about 30 us. */
+static portMUX_TYPE follow_led_lock = portMUX_INITIALIZER_UNLOCKED;
+static int follow_led_state = -1; /* unknown */
+static void IRAM_ATTR follow_led_send(uint32_t colour) {
+    const uint32_t mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
+    portENTER_CRITICAL(&follow_led_lock);
+    for (int i = 23; i >= 0; i--) {
+        uint32_t high = (colour >> i & 1 ? 800 : 350) * mhz / 1000, total = 1250 * mhz / 1000;
+        uint32_t begin = esp_cpu_get_cycle_count();
+        REG_WRITE(GPIO_OUT_W1TS_REG, 1u << FOLLOW_LED_GPIO);
+        while (esp_cpu_get_cycle_count() - begin < high) {}
+        REG_WRITE(GPIO_OUT_W1TC_REG, 1u << FOLLOW_LED_GPIO);
+        while (esp_cpu_get_cycle_count() - begin < total) {}
+    }
+    portEXIT_CRITICAL(&follow_led_lock);
+}
 static void follow_led(const follow_t *f, bool on) {
-    if (f->led_ours) gpio_set_level(FOLLOW_LED_GPIO, !on);
+    if (!f->led_ours || follow_led_state == (int)on) return;
+    follow_led_state = on;
+    follow_led_send(on ? 0x000020u : 0); /* dim blue: the last byte in both RGB and GRB order */
 }
 static void follow_watchdog(follow_t *f, bool on) {
     wdt_hal_init(&f->watchdog, WDT_RWDT, 0, false);
@@ -85,9 +104,9 @@ static void follow_feed(follow_t *f) {
 }
 /* Telemetry ratio and switch mode, from a sync packet. */
 static void follow_settings(follow_t *f, const uint8_t *d) {
-    unsigned ratio = d[3] >> 1 & 7; /* 0 off, 1 is 1:128, 7 is 1:2 */
+    unsigned ratio = d[4] >> 1 & 7; /* 0 off, 1 is 1:128, 7 is 1:2 */
     f->denominator = ratio ? 1u << (8 - ratio) : 1;
-    f->hybrid = d[3] & 1;
+    f->hybrid = d[4] & 1;
 }
 /* Has the host asked to stop? An automatic run leaves the input to the command parser. */
 static bool follow_stop(const follow_t *f) {
@@ -129,8 +148,9 @@ static bool follow_acquire(follow_t *f, int64_t end) {
         for (unsigned i = 0; i < found; i++) {
             const lora_packet_t *p = &packets[i];
             const uint8_t *d = p->data;
-            if (p->failed || (d[0] & 3) != 2 || elrs_check(d, f->uid, f->hop) != 0) continue;
-            if (d[4] != f->uid[1] || d[5] != f->uid[2] || d[1] >= ELRS_HOPS ||
+            if (p->failed || (d[0] & 3) != 2 || !elrs_check(d, f->uid, 0)) continue;
+            /* The low six bits of the last UID byte carry Model Match. */
+            if (d[5] != f->uid[2] || (d[6] & ~0x3f) != (f->uid[3] & ~0x3f) || d[1] >= ELRS_HOPS ||
                 f->sequence[d[1]] != ELRS_SYNC_CHANNEL)
                 continue;
             follow_settings(f, d);
@@ -139,6 +159,8 @@ static bool follow_acquire(follow_t *f, int64_t end) {
             f->t = r.start_us + p->start / 2;
             locked = true;
         }
+        /* The IQ direction depends on the UID: try the other one on the next capture. */
+        if (!locked) lora_rx_q_sign = -lora_rx_q_sign;
         follow_pump(f);
     }
     f->acquire_us += esp_timer_get_time() - begin;
@@ -230,13 +252,12 @@ static bool follow_track(follow_t *f, int64_t end, unsigned pairs) {
         lora_packet_t p;
         bool good = lora_rx_track(rx, (const int8_t *)f->narrow, pairs, (int32_t)(2 * (f->t - r.start_us)), &p) &&
                     !p.failed;
-        int slot = good ? elrs_check(p.data, f->uid, f->hop) : -1;
-        /* RC packets are keyed with their place in the dwell, sync packets carry the counter. */
-        if (slot > 0 && (unsigned)slot - 1 != f->nonce % f->hop) slot = -1;
-        if (slot == 0 && (p.data[0] & 3) == 2 && (p.data[1] != f->index || p.data[2] != f->nonce)) slot = -1;
+        /* RC packets are keyed with the counter, sync packets carry it. */
+        if (good) good = elrs_check(p.data, f->uid, f->nonce);
+        if (good && (p.data[0] & 3) == 2 && (p.data[1] != f->index || p.data[2] != f->nonce)) good = false;
         unsigned us = (unsigned)(esp_timer_get_time() - done);
         if (us > f->decode_us) f->decode_us = us;
-        if (slot < 0) {
+        if (!good) {
             missed++;
             continue;
         }
@@ -244,8 +265,8 @@ static bool follow_track(follow_t *f, int64_t end, unsigned pairs) {
         heard = done;
         follow_led(f, true);
         if ((p.data[0] & 3) == 0) {
-            elrs_channels(p.data, f->nonce, f->denominator, f->hybrid, f->servo_us);
-            servo_packet(f->servo_us);
+            elrs_channels(p.data, f->nonce, f->hybrid, f->channel_us);
+            crsf_packet(f->channel_us);
         } else if ((p.data[0] & 3) == 2)
             follow_settings(f, p.data);
         f->valid++;
@@ -290,19 +311,19 @@ static const char *follow_run(const uint8_t uid[4], unsigned sf, unsigned second
     }
     if (!f || !f->wide || !f->queue || !f->scratch || !f->narrow) {
         error = "ERR memory\n";
-    } else if (!servo_begin()) {
-        error = "ERR servo\n";
+    } else if (!crsf_begin()) {
+        error = "ERR crsf\n";
     } else {
         follow_watchdog(f, true);
         /* Leave the pin alone if a GPIO command drives it. */
         f->led_ours = burst_gpio_unused(FOLLOW_LED_GPIO);
-        follow_led(f, false);
         if (f->led_ours) gpio_set_direction(FOLLOW_LED_GPIO, GPIO_MODE_OUTPUT);
+        follow_led_state = -1;
+        follow_led(f, false);
         elrs_hop_sequence(uid, f->sequence);
         s3_fofs = 400;
         int64_t end = seconds ? esp_timer_get_time() + (int64_t)seconds * 1000000 : INT64_MAX;
         while (follow_acquire(f, end) && follow_track(f, end, pairs)) {}
-        servo_end();
         follow_watchdog(f, false);
         if (f->automatic) {
             if (f->midline) (void)burst_serial_try_send("\n", 1);
