@@ -1,4 +1,4 @@
-# ChiplessLRS 4.1: ELRS 4 (Waveshare ESP32-S3-Zero)
+# ChiplessLRS 4: ELRS 4 (Waveshare ESP32-S3-Zero)
 
 [HoarderSam/ChiplessLRS](https://github.com/HoarderSam/ChiplessLRS) projesinin değiştirilmiş sürümü.
 Kart, radyo çipi olmadan kendi Wi-Fi alıcısıyla ExpressLRS 2.4 GHz paketlerini alır ve CRSF ya da servo PWM olarak verir.
