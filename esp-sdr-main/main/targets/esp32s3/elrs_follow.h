@@ -334,8 +334,15 @@ static const char *follow_run(const uint8_t uid[4], unsigned sf, unsigned second
         /* Leave the pin alone if a GPIO command drives it. */
         f->led_ours = burst_gpio_unused(FOLLOW_LED_GPIO);
         if (f->led_ours) gpio_set_direction(FOLLOW_LED_GPIO, GPIO_MODE_OUTPUT);
+        /* Enabling the pin can look like a stray bit to the LED, which turns the first frame red.
+         * Hold the line low until the LED has dropped it, then switch the LED off. */
+        REG_WRITE(GPIO_OUT_W1TC_REG, 1u << FOLLOW_LED_GPIO);
+        esp_rom_delay_us(400);
         follow_led_state = -1;
         follow_led(f, false);
+        esp_rom_delay_us(400);
+        follow_led_state = -1;
+        follow_led(f, false); /* again, in case the first one was still disturbed */
         elrs_hop_sequence(uid, f->sequence);
         s3_fofs = 400;
         int64_t end = seconds ? esp_timer_get_time() + (int64_t)seconds * 1000000 : INT64_MAX;
