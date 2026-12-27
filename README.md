@@ -20,7 +20,7 @@ Kart, radyo çipi olmadan kendi Wi-Fi alıcısıyla ExpressLRS 2.4 GHz paketleri
 
 | Zero | C3 SuperMini | Uçuş kartı |
 | --- | --- | --- |
-| 1 numaralı pin | 21 (TX) | UART RX |
+| 1 numaralı pin | 4 numaralı pin | UART RX |
 | GND | GND | GND |
 
 Betaflight: o UART için "Serial RX" açın, alıcı protokolü olarak CRSF seçin.
@@ -29,12 +29,12 @@ Betaflight: o UART için "Serial RX" açın, alıcı protokolü olarak CRSF seç
 
 | Zero pini | C3 pini | Kanal | Sinyal kopunca |
 | --- | --- | --- | --- |
-| 1 | 3 | 1 | 1500 µs |
-| 2 | 4 | 2 | 1500 µs |
-| 3 | 5 | 3 | 988 µs |
-| 4 | 6 | 4 | 1500 µs |
-| 5 | 7 | 5 | 1500 µs |
-| 6 | 10 | 6 | 1500 µs |
+| 1 | 0 | 1 | 1500 µs |
+| 2 | 1 | 2 | 1500 µs |
+| 3 | 3 | 3 | 988 µs |
+| 4 | 4 | 4 | 1500 µs |
+| 5 | 5 | 5 | 1500 µs |
+| 6 | 6 | 6 | 1500 µs |
 
 Servoları ayrı 5 V ile besleyin, GND'lerini kartın GND'sine bağlayın.
 

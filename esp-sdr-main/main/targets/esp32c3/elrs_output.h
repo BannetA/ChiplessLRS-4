@@ -1,6 +1,6 @@
 /* CRSF to a flight controller, for ELRSHOP on the ESP32-C3. Included by elrs_c3.h.
  *
- * GPIO21, the pin marked TX or 21, sends 420000 baud, 8N1, not inverted, as ExpressLRS receivers do.
+ * GPIO4 sends 420000 baud, 8N1, not inverted, as ExpressLRS receivers do.
  *
  * Every RC packet gives a channels frame. If the link is lost these stop, and the flight
  * controller applies its own failsafe. After a start they begin when every switch has been
@@ -12,7 +12,7 @@
 #include "crsf.h"
 #include "driver/uart.h"
 
-#define OUTPUT_GPIO        21
+#define OUTPUT_GPIO        4
 #define OUTPUT_PORT        UART_NUM_1
 #define OUTPUT_BAUD        420000
 #define OUTPUT_LINK_US     100000

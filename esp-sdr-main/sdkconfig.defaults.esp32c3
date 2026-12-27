@@ -18,7 +18,7 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
 # CONFIG_ESP_WIFI_AMPDU_TX_ENABLED is not set
 # CONFIG_ESP_WIFI_AMPDU_RX_ENABLED is not set
 
-# GPIO21 sends CRSF (targets/esp32c3/elrs_output.h). Commands come over USB only.
+# GPIO4 sends CRSF (targets/esp32c3/elrs_output.h). Commands come over USB only.
 # CONFIG_ESP_SDR_UART_ENABLED is not set
 
 # CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
