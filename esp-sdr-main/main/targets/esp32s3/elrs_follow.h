@@ -16,13 +16,19 @@
  * H lines are sent unasked, any input goes to the command parser, and there is no HOPEND.
  *
  * The LED is on while packets arrive, and the channels go out as CRSF (elrs_crsf.h). A
- * watchdog resets the board if the receiver hangs for two seconds.
+ * watchdog resets the board if the receiver hangs for two seconds. With ELRS_OUTPUT_PWM
+ * (elrs_config.h) the channels drive servo outputs instead (elrs_servo.h).
  *
  * slots counts expected packets while locked, and the four times are the longest seen. Any
  * input byte ends the run. */
 #include "elrs_link.h"
 #include "elrs_uid.h"
+#include "elrs_config.h"
+#if ELRS_OUTPUT_PWM
+#include "elrs_servo.h"
+#else
 #include "elrs_crsf.h"
+#endif
 #include "driver/gpio.h"
 #include "soc/gpio_reg.h"
 #include "hal/wdt_hal.h"
@@ -35,7 +41,6 @@
 #define FOLLOW_QUEUE     4096u
 #define FOLLOW_DARK      25u /* packets missed in a row before the LED goes off */
 #define FOLLOW_HUNG_MS   2000u
-#define FOLLOW_AUTO_SF   6u  /* 250 Hz */
 /* WS2812 RGB LED of the Waveshare ESP32-S3-Zero. */
 #define FOLLOW_LED_GPIO  21
 
@@ -266,7 +271,11 @@ static bool follow_track(follow_t *f, int64_t end, unsigned pairs) {
         follow_led(f, true);
         if ((p.data[0] & 3) == 0) {
             elrs_channels(p.data, f->nonce, f->hybrid, f->channel_us);
+#if ELRS_OUTPUT_PWM
+            servo_packet(f->channel_us);
+#else
             crsf_packet(f->channel_us);
+#endif
         } else if ((p.data[0] & 3) == 2)
             follow_settings(f, p.data);
         f->valid++;
@@ -311,8 +320,13 @@ static const char *follow_run(const uint8_t uid[4], unsigned sf, unsigned second
     }
     if (!f || !f->wide || !f->queue || !f->scratch || !f->narrow) {
         error = "ERR memory\n";
+#if ELRS_OUTPUT_PWM
+    } else if (!servo_begin()) {
+        error = "ERR servo\n";
+#else
     } else if (!crsf_begin()) {
         error = "ERR crsf\n";
+#endif
     } else {
         follow_watchdog(f, true);
         /* Leave the pin alone if a GPIO command drives it. */
@@ -324,6 +338,9 @@ static const char *follow_run(const uint8_t uid[4], unsigned sf, unsigned second
         s3_fofs = 400;
         int64_t end = seconds ? esp_timer_get_time() + (int64_t)seconds * 1000000 : INT64_MAX;
         while (follow_acquire(f, end) && follow_track(f, end, pairs)) {}
+#if ELRS_OUTPUT_PWM
+        servo_end(); /* failsafe values */
+#endif
         follow_watchdog(f, false);
         if (f->automatic) {
             if (f->midline) (void)burst_serial_try_send("\n", 1);

@@ -80,12 +80,12 @@
   <section>
     <h2><span class="num">2</span> Flash the firmware</h2>
     <p>Pick one, then choose the port named <em>USB JTAG/serial debug unit</em>. It takes about 30 seconds.</p>
-    <h3>250 Hz</h3>
+    <h3>CRSF, 250 Hz</h3>
     <div class="row">
       <div class="choice">
         <h3>New install</h3>
         <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-250-install.json">
+        <esp-web-install-button manifest="manifest-crsf-250-install.json">
           <button slot="activate">Install ChiplessLRS</button>
           <span slot="unsupported"></span>
           <span slot="not-allowed">This page must be opened over HTTPS.</span>
@@ -94,19 +94,19 @@
       <div class="choice">
         <h3>Update</h3>
         <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-250-update.json">
+        <esp-web-install-button manifest="manifest-crsf-250-update.json">
           <button slot="activate" class="secondary">Update firmware</button>
           <span slot="unsupported"></span>
           <span slot="not-allowed">This page must be opened over HTTPS.</span>
         </esp-web-install-button>
       </div>
     </div>
-    <h3>50 Hz</h3>
+    <h3>CRSF, 50 Hz</h3>
     <div class="row">
       <div class="choice">
         <h3>New install</h3>
         <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-50-install.json">
+        <esp-web-install-button manifest="manifest-crsf-50-install.json">
           <button slot="activate">Install ChiplessLRS</button>
           <span slot="unsupported"></span>
           <span slot="not-allowed">This page must be opened over HTTPS.</span>
@@ -115,7 +115,49 @@
       <div class="choice">
         <h3>Update</h3>
         <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-50-update.json">
+        <esp-web-install-button manifest="manifest-crsf-50-update.json">
+          <button slot="activate" class="secondary">Update firmware</button>
+          <span slot="unsupported"></span>
+          <span slot="not-allowed">This page must be opened over HTTPS.</span>
+        </esp-web-install-button>
+      </div>
+    </div>
+    <h3>PWM, 250 Hz</h3>
+    <div class="row">
+      <div class="choice">
+        <h3>New install</h3>
+        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
+        <esp-web-install-button manifest="manifest-pwm-250-install.json">
+          <button slot="activate">Install ChiplessLRS</button>
+          <span slot="unsupported"></span>
+          <span slot="not-allowed">This page must be opened over HTTPS.</span>
+        </esp-web-install-button>
+      </div>
+      <div class="choice">
+        <h3>Update</h3>
+        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
+        <esp-web-install-button manifest="manifest-pwm-250-update.json">
+          <button slot="activate" class="secondary">Update firmware</button>
+          <span slot="unsupported"></span>
+          <span slot="not-allowed">This page must be opened over HTTPS.</span>
+        </esp-web-install-button>
+      </div>
+    </div>
+    <h3>PWM, 50 Hz</h3>
+    <div class="row">
+      <div class="choice">
+        <h3>New install</h3>
+        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
+        <esp-web-install-button manifest="manifest-pwm-50-install.json">
+          <button slot="activate">Install ChiplessLRS</button>
+          <span slot="unsupported"></span>
+          <span slot="not-allowed">This page must be opened over HTTPS.</span>
+        </esp-web-install-button>
+      </div>
+      <div class="choice">
+        <h3>Update</h3>
+        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
+        <esp-web-install-button manifest="manifest-pwm-50-update.json">
           <button slot="activate" class="secondary">Update firmware</button>
           <span slot="unsupported"></span>
           <span slot="not-allowed">This page must be opened over HTTPS.</span>
@@ -147,7 +189,8 @@
       <tr><td>Firmware</td><td>ExpressLRS 4.x, 2.4 GHz</td></tr>
       <tr><td>Packet rate</td><td>250 Hz or 50 Hz, matching the firmware you flashed</td></tr>
       <tr><td>Switch mode</td><td>Wide</td></tr>
-      <tr><td>Output</td><td>CRSF on pin 1, to a flight controller UART RX</td></tr>
+      <tr><td>CRSF output</td><td>Pin 1, to a flight controller UART RX</td></tr>
+      <tr><td>PWM output</td><td>Channels 1 to 6 on pins 1 to 6. On signal loss channel 3 goes to 988 µs, the others to 1500 µs</td></tr>
     </table>
   </section>
 

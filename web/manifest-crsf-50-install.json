@@ -1,12 +1,17 @@
 {
-  "name": "ChiplessLRS 50 Hz",
+  "name": "ChiplessLRS CRSF 50 Hz",
   "version": "__VERSION__",
   "new_install_prompt_erase": false,
   "new_install_improv_wait_time": 0,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
-      "parts": [{ "path": "ChiplessLRS-50Hz-full.bin", "offset": 0 }]
+      "parts": [
+        {
+          "path": "ChiplessLRS-CRSF-50Hz-full.bin",
+          "offset": 0
+        }
+      ]
     }
   ]
 }
