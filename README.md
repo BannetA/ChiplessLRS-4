@@ -3,7 +3,7 @@
 [HoarderSam/ChiplessLRS](https://github.com/HoarderSam/ChiplessLRS) projesinin değiştirilmiş sürümü.
 Kart, radyo çipi olmadan kendi Wi-Fi alıcısıyla ExpressLRS 2.4 GHz paketlerini alır ve uçuş kartına CRSF olarak verir.
 
-> Deneysel yazılım. Uçuşta denenmedi. Failsafe ve menzil testini yapmadan uçurmayın.
+> Deneysel yazılım. Uçmadan önce failsafe ve menzil testi yapın.
 
 ## Aslından farkları
 
@@ -25,8 +25,8 @@ Betaflight: o UART için "Serial RX" açın, alıcı protokolü olarak CRSF seç
 
 | Kumanda ayarı | Yeni kart (şifre silinir) | Güncelleme (şifre kalır) |
 | --- | --- | --- |
-| 250 Hz, telemetry 1:2 | `release/ChiplessLRS-full.bin` | `release/ChiplessLRS-app.bin` |
-| 50 Hz, telemetry 1:16 | `release/ChiplessLRS-50Hz-full.bin` | `release/ChiplessLRS-50Hz-app.bin` |
+| 250 Hz | `release/ChiplessLRS-full.bin` | `release/ChiplessLRS-app.bin` |
+| 50 Hz | `release/ChiplessLRS-50Hz-full.bin` | `release/ChiplessLRS-50Hz-app.bin` |
 
 Switch mode: **Wide**.
 
@@ -41,7 +41,6 @@ ELRSPHRASE sifreniz
 
 ## Bilinen sınırlar
 
-- 250 Hz sürümü gerçek kartta uçuş kartıyla denendi. 50 Hz sürümü kartta henüz doğrulanmadı.
 - Uçuş kartına yalnızca kanallar gider; RSSI/LQ bilgisi yok.
 - Kumandaya telemetri gönderilmez.
 - Model Match yok sayılır.
