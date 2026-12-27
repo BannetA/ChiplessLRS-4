@@ -73,7 +73,9 @@ static void follow_pump(follow_t *f) {
 /* One WS2812 pixel, bit-banged. Sends only on a change, about 30 us. */
 static portMUX_TYPE follow_led_lock = portMUX_INITIALIZER_UNLOCKED;
 static int follow_led_state = -1; /* unknown */
-static void IRAM_ATTR follow_led_send(uint32_t colour) {
+/* noinline: inlined into its caller it would run from flash, and the cache miss stretches the
+ * first pulse, which the LED then reads as a 1 (red). */
+static void __attribute__((noinline)) IRAM_ATTR follow_led_send(uint32_t colour) {
     const uint32_t mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
     portENTER_CRITICAL(&follow_led_lock);
     for (int i = 23; i >= 0; i--) {
