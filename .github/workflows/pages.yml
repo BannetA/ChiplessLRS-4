@@ -36,6 +36,16 @@ jobs:
           sed -i "s/__VERSION__/${version}/" _site/manifest-*.json
           touch _site/.nojekyll
 
+      - name: Check that every file the page asks for is there
+        run: |
+          cd _site
+          for m in $(grep -o 'manifest-[0-9a-z-]*\.json' index.html); do
+            test -f "$m" || { echo "missing $m"; exit 1; }
+            f=$(jq -r '.builds[0].parts[0].path' "$m")
+            test -f "$f" || { echo "missing $f (from $m)"; exit 1; }
+            echo "ok $m -> $f"
+          done
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: deployment
