@@ -1,6 +1,7 @@
 /* Servo PWM outputs for ELRSHOP. Included by elrs_follow.h.
  *
- * Channels 1 to 6 come out on GPIO1 to GPIO6, the pins 1 to 6 of the Waveshare ESP32-S3-Zero, as 988 to 2012 us pulses at 50 Hz. The LEDC peripheral makes them, so captures with
+ * Channels 1 to 6 come out on GPIO1 to GPIO6 (ESP32-S3-Zero) or GPIO3, 4, 5, 6, 7 and 10 (ESP32-C3
+ * SuperMini), as 988 to 2012 us pulses at 50 Hz. The LEDC peripheral makes them, so captures with
  * interrupts masked do not disturb them.
  *
  * The pins are low until the first RC packet. Failsafe follows the defaults of ExpressLRS
@@ -14,7 +15,11 @@
 #define SERVO_BITS       14
 #define SERVO_TIMEOUT_US 1000000
 
+#if CONFIG_IDF_TARGET_ESP32C3
+static const uint8_t servo_pins[SERVO_COUNT] = {3, 4, 5, 6, 7, 10}; /* clear of the boot strapping pins and the LED */
+#else
 static const uint8_t servo_pins[SERVO_COUNT] = {1, 2, 3, 4, 5, 6};
+#endif
 static const uint16_t servo_safe[ELRS_CHANNELS] = {1500, 1500, 988, 1500, 1500, 1500};
 static bool servo_ours[SERVO_COUNT];
 static bool servo_started;

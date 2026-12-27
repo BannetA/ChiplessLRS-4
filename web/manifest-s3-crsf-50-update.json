@@ -1,5 +1,5 @@
 {
-  "name": "ChiplessLRS CRSF 50 Hz (update)",
+  "name": "ChiplessLRS S3 CRSF 50 Hz (update)",
   "version": "__VERSION__",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,

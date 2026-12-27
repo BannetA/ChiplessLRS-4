@@ -1,5 +1,5 @@
 {
-  "name": "ChiplessLRS CRSF 250 Hz",
+  "name": "ChiplessLRS S3 PWM 50 Hz",
   "version": "__VERSION__",
   "new_install_prompt_erase": false,
   "new_install_improv_wait_time": 0,
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "ChiplessLRS-CRSF-250Hz-full.bin",
+          "path": "ChiplessLRS-PWM-50Hz-full.bin",
           "offset": 0
         }
       ]

@@ -1,52 +1,50 @@
-# ChiplessLRS 4: ELRS 4 (Waveshare ESP32-S3-Zero)
+# ChiplessLRS 4: ELRS 4 (ESP32-S3-Zero ve ESP32-C3 SuperMini)
 
 [HoarderSam/ChiplessLRS](https://github.com/HoarderSam/ChiplessLRS) projesinin değiştirilmiş sürümü.
 Kart, radyo çipi olmadan kendi Wi-Fi alıcısıyla ExpressLRS 2.4 GHz paketlerini alır ve CRSF ya da servo PWM olarak verir.
+
+**Web'den yükleme:** https://banneta.github.io/ChiplessLRS-4/
 
 > Deneysel yazılım. Uçmadan önce failsafe ve menzil testi yapın.
 
 ## Aslından farkları
 
-- Kart: Waveshare ESP32-S3-Zero (4 MB flash, 2 MB quad PSRAM, WS2812 LED)
 - ExpressLRS 4.x
-- PWM servo çıkışlarına ek olarak CRSF seçeneği
-- 250 Hz ve 50 Hz
+- Waveshare ESP32-S3-Zero: CRSF ya da PWM, 250 Hz ya da 50 Hz
+- ESP32-C3 SuperMini: CRSF ya da PWM, 250 Hz
 - Ters IQ düzeltmesi: bağlama şifresine göre sinyal ters gelebilir, alıcı artık iki yönü de dener
 
 ## Bağlantı
 
 ### CRSF (uçuş kartı)
 
-| Zero | Uçuş kartı |
-| --- | --- |
-| 1 numaralı pin | UART RX |
-| GND | GND |
+| Zero | C3 SuperMini | Uçuş kartı |
+| --- | --- | --- |
+| 1 numaralı pin | 21 (TX) | UART RX |
+| GND | GND | GND |
 
 Betaflight: o UART için "Serial RX" açın, alıcı protokolü olarak CRSF seçin.
 
 ### PWM (servo, ESC)
 
-| Zero pini | Kanal | Sinyal kopunca |
-| --- | --- | --- |
-| 1 | 1 | 1500 µs |
-| 2 | 2 | 1500 µs |
-| 3 | 3 | 988 µs |
-| 4 | 4 | 1500 µs |
-| 5 | 5 | 1500 µs |
-| 6 | 6 | 1500 µs |
+| Zero pini | C3 pini | Kanal | Sinyal kopunca |
+| --- | --- | --- | --- |
+| 1 | 3 | 1 | 1500 µs |
+| 2 | 4 | 2 | 1500 µs |
+| 3 | 5 | 3 | 988 µs |
+| 4 | 6 | 4 | 1500 µs |
+| 5 | 7 | 5 | 1500 µs |
+| 6 | 10 | 6 | 1500 µs |
 
-Servoları ayrı 5 V ile besleyin, GND'lerini Zero'nun GND'sine bağlayın.
+Servoları ayrı 5 V ile besleyin, GND'lerini kartın GND'sine bağlayın.
 
 **RC araba:** Gazı 3. kanala vermeyin. İleri-geri ESC'de 988 µs tam geri demektir. Gazı 2. kanala (1500 µs = dur) bağlayın.
 
 ## Yükleme
 
-| Sürüm | Yeni kart (şifre silinir) | Güncelleme (şifre kalır) |
-| --- | --- | --- |
-| CRSF, 250 Hz | `release/ChiplessLRS-CRSF-250Hz-full.bin` | `release/ChiplessLRS-CRSF-250Hz-app.bin` |
-| CRSF, 50 Hz | `release/ChiplessLRS-CRSF-50Hz-full.bin` | `release/ChiplessLRS-CRSF-50Hz-app.bin` |
-| PWM, 250 Hz | `release/ChiplessLRS-PWM-250Hz-full.bin` | `release/ChiplessLRS-PWM-250Hz-app.bin` |
-| PWM, 50 Hz | `release/ChiplessLRS-PWM-50Hz-full.bin` | `release/ChiplessLRS-PWM-50Hz-app.bin` |
+En kolayı yukarıdaki web sayfası: kartı, hızı ve çıkışı seçip **Install** (yeni kart, şifre silinir) ya da **Update** (şifre kalır).
+
+Elle yüklemek için dosyalar `release/` içinde: `ChiplessLRS-[C3-]CRSF|PWM-250Hz|50Hz-full.bin` ve `-app.bin` (C3 dosyalarında `C3-` vardır).
 
 Switch mode: **Wide**.
 
@@ -61,22 +59,28 @@ ELRSPHRASE sifreniz
 
 ## Bilinen sınırlar
 
-- CRSF çıkışında yalnızca kanallar gider; RSSI/LQ bilgisi yok.
-- Kumandaya telemetri gönderilmez.
+- S3: kumandaya telemetri gönderilmez, CRSF'de RSSI/LQ yoktur.
+- C3: yalnızca 250 Hz. Kumandaya sinyal kalitesi ve gücünü geri gönderir (düşük güçte). Kapatmak için seri monitöre `ELRSTLM OFF` yazın.
 - Model Match yok sayılır.
 - Kart çalışırken ısınabilir.
 - `esp32c3-reader/` klasörü aslındaki gibidir, bu sürüme uyarlanmadı.
 
 ## Derleme
 
-ESP-IDF 6.2 (`release/v6.2`) ile `esp-sdr-main` içinde:
+ESP-IDF 6.2 (`release/v6.2`) ile `esp-sdr-main` içinde, S3 için:
 
 ```
 idf.py -DIDF_TARGET=esp32s3 "-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.iqb" build
 ```
 
-Çıkış türü ve paket hızı `main/targets/esp32s3/elrs_config.h` içinden seçilir.
-CRSF pini `elrs_crsf.h`, PWM pinleri ve sinyal kopma değerleri `elrs_servo.h` içindedir.
+C3 için:
+
+```
+idf.py -B build-c3 -DSDKCONFIG=build-c3/sdkconfig -DIDF_TARGET=esp32c3 build
+```
+
+Çıkış türü ve paket hızı `main/targets/esp32s3/elrs_config.h` içinden seçilir (iki kart için de).
+CRSF pini S3'te `elrs_crsf.h`, C3'te `targets/esp32c3/elrs_output.h` içindedir. PWM pinleri `elrs_servo.h` içindedir.
 
 ## Katkı ve lisans
 

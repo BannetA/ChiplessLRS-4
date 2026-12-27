@@ -39,11 +39,16 @@ jobs:
       - name: Check that every file the page asks for is there
         run: |
           cd _site
-          for m in $(grep -o 'manifest-[0-9a-z-]*\.json' index.html); do
-            test -f "$m" || { echo "missing $m"; exit 1; }
+          for m in manifest-*.json; do
             f=$(jq -r '.builds[0].parts[0].path' "$m")
             test -f "$f" || { echo "missing $f (from $m)"; exit 1; }
             echo "ok $m -> $f"
+          done
+          # The page builds manifest names from three choices: every offered one must exist.
+          for c in s3-{crsf,pwm}-{250,50} c3-{crsf,pwm}-250; do
+            for k in install update; do
+              test -f "manifest-$c-$k.json" || { echo "missing manifest-$c-$k.json"; exit 1; }
+            done
           done
 
       - uses: actions/configure-pages@v5

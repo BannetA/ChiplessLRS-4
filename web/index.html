@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChiplessLRS Flasher</title>
-<meta name="description" content="Flash ChiplessLRS to a Waveshare ESP32-S3-Zero from your browser and set your ExpressLRS binding phrase.">
+<meta name="description" content="Flash ChiplessLRS to an ESP32-S3-Zero or ESP32-C3 SuperMini from your browser and set your ExpressLRS binding phrase.">
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
   :root {
@@ -30,16 +30,18 @@
   section p { margin: 8px 0; }
   .muted { color: var(--muted); font-size: .93rem; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-  .choice { flex: 1 1 260px; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .choice h3 { margin: 0 0 4px; font-size: 1rem; }
-  .choice p { margin: 0 0 12px; }
   button {
     font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer;
     background: var(--accent); color: var(--accent-ink);
   }
   button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .pick { flex: 1 1 180px; }
+  select {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  }
   button:disabled { opacity: .5; cursor: not-allowed; }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   label { display: block; font-weight: 600; margin: 4px 0 6px; }
   input[type=text], input[type=password] {
     width: 100%; font: inherit; color: var(--text); background: var(--bg);
@@ -63,7 +65,7 @@
 <main>
   <header>
     <img src="logo.webp" alt="ChiplessLRS">
-    <p>An ExpressLRS receiver with no radio chip, on a Waveshare ESP32-S3-Zero.</p>
+    <p>An ExpressLRS receiver with no radio chip, on an ESP32-S3-Zero or ESP32-C3 SuperMini.</p>
   </header>
 
   <section id="unsupported" class="warn" hidden>
@@ -72,99 +74,51 @@
   </section>
 
   <section>
-    <h2><span class="num">1</span> Plug in the Zero</h2>
-    <p>Connect the ESP32-S3-Zero to this computer with a USB-C <strong>data</strong> cable (charge-only cables won't show up). No drivers are needed.</p>
-    <p class="muted">If the board doesn't appear in the port list, hold the <strong>B</strong> (BOOT) button while plugging it in, then try again.</p>
+    <h2><span class="num">1</span> Plug in the board</h2>
+    <p>Connect the ESP32-S3-Zero or ESP32-C3 SuperMini to this computer with a USB-C <strong>data</strong> cable (charge-only cables won't show up). No drivers are needed.</p>
+    <p class="muted">If the board doesn't appear in the port list, hold the <strong>BOOT</strong> button while plugging it in, then try again.</p>
   </section>
 
   <section>
     <h2><span class="num">2</span> Flash the firmware</h2>
-    <p>Pick one, then choose the port named <em>USB JTAG/serial debug unit</em>. It takes about 30 seconds.</p>
-    <h3>CRSF, 250 Hz</h3>
+    <p>Choose your setup, then press a button and pick the port named <em>USB JTAG/serial debug unit</em>.</p>
     <div class="row">
-      <div class="choice">
-        <h3>New install</h3>
-        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-crsf-250-install.json">
-          <button slot="activate">Install ChiplessLRS</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
+      <div class="pick">
+        <label for="board">Board</label>
+        <select id="board">
+          <option value="s3">ESP32-S3-Zero</option>
+          <option value="c3">ESP32-C3 SuperMini</option>
+        </select>
       </div>
-      <div class="choice">
-        <h3>Update</h3>
-        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-crsf-250-update.json">
-          <button slot="activate" class="secondary">Update firmware</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
+      <div class="pick">
+        <label for="rate">Packet rate</label>
+        <select id="rate">
+          <option value="250">250 Hz</option>
+          <option value="50">50 Hz</option>
+        </select>
+      </div>
+      <div class="pick">
+        <label for="output">Output</label>
+        <select id="output">
+          <option value="crsf">CRSF (flight controller)</option>
+          <option value="pwm">PWM (servos, ESC)</option>
+        </select>
       </div>
     </div>
-    <h3>CRSF, 50 Hz</h3>
+    <p id="pins" class="muted"></p>
     <div class="row">
-      <div class="choice">
-        <h3>New install</h3>
-        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-crsf-50-install.json">
-          <button slot="activate">Install ChiplessLRS</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
-      <div class="choice">
-        <h3>Update</h3>
-        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-crsf-50-update.json">
-          <button slot="activate" class="secondary">Update firmware</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
+      <esp-web-install-button id="install" manifest="manifest-s3-crsf-250-install.json">
+        <button slot="activate">Install</button>
+        <span slot="unsupported"></span>
+        <span slot="not-allowed">This page must be opened over HTTPS.</span>
+      </esp-web-install-button>
+      <esp-web-install-button id="update" manifest="manifest-s3-crsf-250-update.json">
+        <button slot="activate" class="secondary">Update</button>
+        <span slot="unsupported"></span>
+        <span slot="not-allowed">This page must be opened over HTTPS.</span>
+      </esp-web-install-button>
     </div>
-    <h3>PWM, 250 Hz</h3>
-    <div class="row">
-      <div class="choice">
-        <h3>New install</h3>
-        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-pwm-250-install.json">
-          <button slot="activate">Install ChiplessLRS</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
-      <div class="choice">
-        <h3>Update</h3>
-        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-pwm-250-update.json">
-          <button slot="activate" class="secondary">Update firmware</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
-    </div>
-    <h3>PWM, 50 Hz</h3>
-    <div class="row">
-      <div class="choice">
-        <h3>New install</h3>
-        <p class="muted">Writes the complete image. Use this for a new board. Clears any stored binding.</p>
-        <esp-web-install-button manifest="manifest-pwm-50-install.json">
-          <button slot="activate">Install ChiplessLRS</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
-      <div class="choice">
-        <h3>Update</h3>
-        <p class="muted">Writes only the app. Keeps your binding phrase. Use it on a board already running ChiplessLRS.</p>
-        <esp-web-install-button manifest="manifest-pwm-50-update.json">
-          <button slot="activate" class="secondary">Update firmware</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed">This page must be opened over HTTPS.</span>
-        </esp-web-install-button>
-      </div>
-    </div>
-    <p class="muted"><strong>Updating:</strong> if asked to erase the device, leave the box <strong>unticked</strong>. Erasing removes the bootloader and your binding.</p>
+    <p class="muted"><strong>Install</strong> is for a new board and clears the stored binding. <strong>Update</strong> keeps it, on a board already running ChiplessLRS. If Update asks to erase the device, leave the box <strong>unticked</strong>.</p>
     <p class="muted">When the flasher says it's done, close its window before going on to step 3.</p>
   </section>
 
@@ -187,20 +141,39 @@
     <h2><span class="num">4</span> Transmitter settings</h2>
     <table>
       <tr><td>Firmware</td><td>ExpressLRS 4.x, 2.4 GHz</td></tr>
-      <tr><td>Packet rate</td><td>250 Hz or 50 Hz, matching the firmware you flashed</td></tr>
+      <tr><td>Packet rate</td><td>The one you flashed (the ESP32-C3 does 250 Hz only)</td></tr>
       <tr><td>Switch mode</td><td>Wide</td></tr>
-      <tr><td>CRSF output</td><td>Pin 1, to a flight controller UART RX</td></tr>
-      <tr><td>PWM output</td><td>Channels 1 to 6 on pins 1 to 6. On signal loss channel 3 goes to 988 µs, the others to 1500 µs</td></tr>
+      <tr><td>PWM on signal loss</td><td>Channel 3 goes to 988 µs, the others to 1500 µs</td></tr>
     </table>
   </section>
 
   <footer>
-    <a href="https://github.com/BannetA/ChiplessLRS-4.1">ChiplessLRS-4.1 on GitHub</a> · based on <a href="https://github.com/HoarderSam/ChiplessLRS">ChiplessLRS</a> · GPL-3.0 ·
+    <a href="https://github.com/BannetA/ChiplessLRS-4">ChiplessLRS-4 on GitHub</a> · based on <a href="https://github.com/HoarderSam/ChiplessLRS">ChiplessLRS</a> · GPL-3.0 ·
     Flashing by <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>
   </footer>
 </main>
 
 <script>
+(() => {
+  // The buttons read their manifest when clicked. This works in every browser state.
+  const pins = {
+    s3: { crsf: "CRSF comes out on pin 1.", pwm: "Channels 1 to 6 come out on pins 1, 2, 3, 4, 5, 6." },
+    c3: { crsf: "CRSF comes out on pin 21 (TX).", pwm: "Channels 1 to 6 come out on pins 3, 4, 5, 6, 7, 10." },
+  };
+  const board = document.getElementById("board"), rate = document.getElementById("rate"), output = document.getElementById("output");
+  function choose() {
+    const c3 = board.value === "c3";
+    rate.options[1].disabled = c3;
+    if (c3) rate.value = "250";
+    const name = "manifest-" + board.value + "-" + output.value + "-" + rate.value + "-";
+    document.getElementById("install").setAttribute("manifest", name + "install.json");
+    document.getElementById("update").setAttribute("manifest", name + "update.json");
+    document.getElementById("pins").textContent = pins[board.value][output.value];
+  }
+  [board, rate, output].forEach((e) => e.addEventListener("change", choose));
+  choose();
+})();
+
 (() => {
   const MAX_LINE = 127;            // firmware command buffer is 128 bytes incl. terminator
   const ESPRESSIF_VID = 0x303a;
@@ -300,14 +273,14 @@
     if (new TextEncoder().encode(command).length > MAX_LINE) {
       setStatus("That phrase is too long for the receiver.", "err"); return;
     }
-    setStatus("Choose the Zero's port…");
+    setStatus("Choose the board's port…");
     const reply = await sendCommand(command, isResult);
     if (reply === "OK") setStatus("Binding saved. Switch on your transmitter.", "ok");
     else setStatus("The receiver couldn't save it (" + reply + "). Try again.", "err");
   }));
 
   $("query").addEventListener("click", () => run($("query"), async () => {
-    setStatus("Choose the Zero's port…");
+    setStatus("Choose the board's port…");
     const reply = await sendCommand("ELRSUID?", (l) => l.startsWith("ELRSUID ") || l.startsWith("ERR"));
     if (reply === "ELRSUID SET") setStatus("A binding is stored on this receiver.", "ok");
     else if (reply === "ELRSUID NONE") setStatus("No binding stored yet. Enter your phrase and save it.", "err");
@@ -316,7 +289,7 @@
 
   $("clear").addEventListener("click", () => run($("clear"), async () => {
     if (!confirm("Forget the binding stored on this receiver?")) return;
-    setStatus("Choose the Zero's port…");
+    setStatus("Choose the board's port…");
     const reply = await sendCommand("ELRSUID CLEAR", isResult);
     if (reply === "OK") setStatus("Binding cleared.", "ok");
     else setStatus("The receiver couldn't clear it (" + reply + ").", "err");
