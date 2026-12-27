@@ -6,7 +6,7 @@
   "builds": [
     {
       "chipFamily": "ESP32-S3",
-      "parts": [{ "path": "ChiplessLRS 50 Hz-50Hz-app.bin", "offset": 65536 }]
+      "parts": [{ "path": "ChiplessLRS-50Hz-app.bin", "offset": 65536 }]
     }
   ]
 }
