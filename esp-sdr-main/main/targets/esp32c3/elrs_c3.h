@@ -113,9 +113,9 @@ static void follow_feed(follow_t *f) {
 }
 /* Telemetry ratio and switch mode, from a sync packet. */
 static void follow_settings(follow_t *f, const uint8_t *d) {
-    unsigned ratio = d[3] >> 1 & 7; /* 0 off, 1 is 1:128, 7 is 1:2 */
+    unsigned ratio = d[4] >> 1 & 7; /* 0 off, 1 is 1:128, 7 is 1:2 */
     f->denominator = ratio ? 1u << (8 - ratio) : 1;
-    f->hybrid = d[3] & 1;
+    f->hybrid = d[4] & 1;
 }
 /* Has the host asked to stop? An automatic run leaves the input to the command parser. */
 static bool follow_stop(const follow_t *f) {
